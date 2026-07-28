@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教室工具包</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.container {
+  width: 100%;
+  max-width: 560px;
+  background: rgba(255,255,255,0.95);
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+}
+h1 {
+  text-align: center;
+  color: #333;
+  font-size: 28px;
+  margin-bottom: 24px;
+}
+h1 span { color: #667eea; }
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.tab-btn {
+  flex: 1;
+  padding: 10px 0;
+  border: 2px solid #e0e0e0;
+  background: #f5f5f5;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: #666;
+}
+.tab-btn.active {
+  border-color: #667eea;
+  background: #667eea;
+  color: #fff;
+}
+.tab-btn:hover:not(.active) { background: #ebebeb; }
+.tool { display: none; }
+.tool.active { display: block; }
+
+/* ── shared ── */
+.input-area {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.input-area input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.input-area input:focus { border-color: #667eea; }
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-primary { background: #667eea; color: #fff; }
+.btn-primary:hover { background: #5a6fd6; }
+.btn-danger { background: #ef4444; color: #fff; }
+.btn-danger:hover { background: #dc2626; }
+.btn-success { background: #22c55e; color: #fff; }
+.btn-success:hover { background: #16a34a; }
+.btn-outline { background: transparent; border: 2px solid #e0e0e0; color: #666; }
+.btn-outline:hover { border-color: #667eea; color: #667eea; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 16px 0 8px;
+}
+.list-header span { font-size: 14px; color: #888; font-weight: 600; }
+.item-list {
+  list-style: none;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  padding: 4px;
+}
+.item-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  margin: 2px 0;
+  border-radius: 6px;
+  font-size: 15px;
+}
+.item-list li:nth-child(even) { background: #f9f9f9; }
+.item-list li .del-btn {
+  background: none;
+  border: none;
+  color: #ef4444;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 0 4px;
+  line-height: 1;
+}
+.item-list li .del-btn:hover { color: #dc2626; }
+.empty-msg { color: #bbb; text-align: center; padding: 20px; font-size: 14px; }
+
+/* ── result display ── */
+.result-box {
+  margin-top: 20px;
+  text-align: center;
+  padding: 24px;
+  border-radius: 16px;
+  background: #f0f3ff;
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.result-box .label { font-size: 13px; color: #888; margin-bottom: 4px; }
+.result-box .value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #333;
+  transition: all 0.3s;
+}
+.result-box .value.animating { animation: pulse 0.5s ease-in-out infinite alternate; }
+@keyframes pulse {
+  from { transform: scale(1); opacity: 0.5; }
+  to { transform: scale(1.1); opacity: 1; }
+}
+.result-box .history-label { font-size: 12px; color: #aaa; margin-top: 12px; }
+.result-box .history { font-size: 14px; color: #888; margin-top: 4px; min-height: 20px; }
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+/* import/export */
+.import-area {
+  display: none;
+  margin-bottom: 12px;
+}
+.import-area textarea {
+  width: 100%;
+  height: 80px;
+  padding: 10px;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  font-size: 14px;
+  resize: vertical;
+  outline: none;
+}
+.import-area textarea:focus { border-color: #667eea; }
+.import-btns { display: flex; gap: 8px; margin-top: 8px; }
+
+/* checkbox */
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #666;
+}
+.option-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: #667eea; cursor: pointer; }
+
+/* counter tool */
+.counter-display { font-size: 56px; font-weight: 700; color: #333; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎒 <span>教室</span>工具包</h1>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="draw">抽籤</button>
+    <button class="tab-btn" data-tab="rollcall">點名</button>
+    <button class="tab-btn" data-tab="counter">計數器</button>
+  </div>
+
+  <!-- ═══ 抽籤 ═══ -->
+  <div class="tool active" id="tool-draw">
+    <div class="input-area">
+      <input type="text" id="draw-input" placeholder="輸入選項，按 Enter 新增" />
+      <button class="btn btn-primary" id="draw-add-btn">新增</button>
+    </div>
+
+    <div class="option-row">
+      <input type="checkbox" id="draw-repeat" />
+      <label for="draw-repeat">允許重複抽中</label>
+    </div>
+
+    <div class="import-area" id="draw-import-area">
+      <textarea id="draw-import-text" placeholder="每行一個選項，貼上後按匯入"></textarea>
+      <div class="import-btns">
+        <button class="btn btn-success" id="draw-import-btn">匯入</button>
+        <button class="btn btn-outline" id="draw-import-cancel">取消</button>
+      </div>
+    </div>
+
+    <div class="list-header">
+      <span>選項清單</span>
+      <div>
+        <button class="btn btn-outline" id="draw-import-toggle" style="padding:4px 10px;font-size:12px;">批次匯入</button>
+        <button class="btn btn-danger" id="draw-clear-btn" style="padding:4px 10px;font-size:12px;">清空</button>
+      </div>
+    </div>
+    <ul class="item-list" id="draw-list"></ul>
+
+    <div class="result-box">
+      <div class="label">抽籤結果</div>
+      <div class="value" id="draw-result">—</div>
+      <div class="history-label">歷史紀錄</div>
+      <div class="history" id="draw-history"></div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-primary" id="draw-btn" disabled>🎲 抽籤</button>
+    </div>
+  </div>
+
+  <!-- ═══ 點名 ═══ -->
+  <div class="tool" id="tool-rollcall">
+    <div class="input-area">
+      <input type="text" id="rc-input" placeholder="輸入姓名，按 Enter 新增" />
+      <button class="btn btn-primary" id="rc-add-btn">新增</button>
+    </div>
+
+    <div class="option-row">
+      <input type="checkbox" id="rc-repeat" />
+      <label for="rc-repeat">允許重複點名</label>
+    </div>
+
+    <div class="import-area" id="rc-import-area">
+      <textarea id="rc-import-text" placeholder="每行一個姓名，貼上後按匯入"></textarea>
+      <div class="import-btns">
+        <button class="btn btn-success" id="rc-import-btn">匯入</button>
+        <button class="btn btn-outline" id="rc-import-cancel">取消</button>
+      </div>
+    </div>
+
+    <div class="list-header">
+      <span>學生清單</span>
+      <div>
+        <button class="btn btn-outline" id="rc-import-toggle" style="padding:4px 10px;font-size:12px;">批次匯入</button>
+        <button class="btn btn-danger" id="rc-clear-btn" style="padding:4px 10px;font-size:12px;">清空</button>
+      </div>
+    </div>
+    <ul class="item-list" id="rc-list"></ul>
+
+    <div class="result-box">
+      <div class="label">點名結果</div>
+      <div class="value" id="rc-result">—</div>
+      <div class="history-label">已點名</div>
+      <div class="history" id="rc-history"></div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-success" id="rc-btn" disabled>📢 點名</button>
+      <button class="btn btn-outline" id="rc-reset-btn" style="font-size:12px;">重置點名紀錄</button>
+    </div>
+  </div>
+
+  <!-- ═══ 計數器 ═══ -->
+  <div class="tool" id="tool-counter">
+    <div style="text-align:center;padding:20px 0;">
+      <div class="counter-display" id="counter-value">0</div>
+    </div>
+    <div class="action-row" style="flex-wrap:wrap;">
+      <button class="btn btn-primary" id="counter-dec" style="flex:1;font-size:20px;">−1</button>
+      <button class="btn btn-primary" id="counter-inc" style="flex:1;font-size:20px;">+1</button>
+    </div>
+    <div class="action-row" style="flex-wrap:wrap;">
+      <button class="btn btn-outline" id="counter-reset" style="flex:1;">歸零</button>
+      <button class="btn btn-outline" id="counter-set" style="flex:1;">設定數字</button>
+    </div>
+    <div style="margin-top:16px;">
+      <label style="font-size:13px;color:#888;display:block;margin-bottom:4px;">自訂步長</label>
+      <input type="number" id="counter-step" value="1" min="1" style="width:80px;padding:6px 10px;border:2px solid #e0e0e0;border-radius:8px;font-size:15px;outline:none;" />
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;">
+      <button class="btn btn-outline" id="counter-save" style="flex:1;font-size:12px;">儲存目前數字</button>
+      <button class="btn btn-outline" id="counter-load" style="flex:1;font-size:12px;">讀取上次數字</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Tab switching ───
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tool').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tool-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ─── Generic list manager ───
+class ItemList {
+  constructor(key, listEl, inputEl, addBtn, clearBtn, resultEl, historyEl, actionBtn, repeatCheck, importToggle, importArea, importCancel, importText, importBtn) {
+    this.key = key;
+    this.listEl = listEl;
+    this.inputEl = inputEl;
+    this.addBtn = addBtn;
+    this.clearBtn = clearBtn;
+    this.resultEl = resultEl;
+    this.historyEl = historyEl;
+    this.actionBtn = actionBtn;
+    this.repeatCheck = repeatCheck;
+    this.items = JSON.parse(localStorage.getItem(key) || '[]');
+    this.history = JSON.parse(localStorage.getItem(key + '_history') || '[]');
+    this.lastPick = null;
+
+    inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') this.add(); });
+    addBtn.addEventListener('click', () => this.add());
+    clearBtn.addEventListener('click', () => { this.items = []; this.history = []; this.save(); this.render(); this.updateResult('—', ''); });
+    actionBtn.addEventListener('click', () => this.pick());
+
+    if (importToggle) {
+      importToggle.addEventListener('click', () => { importArea.style.display = importArea.style.display === 'block' ? 'none' : 'block'; });
+      importCancel.addEventListener('click', () => { importArea.style.display = 'none'; importText.value = ''; });
+      importBtn.addEventListener('click', () => {
+        const lines = importText.value.split('\n').map(s => s.trim()).filter(Boolean);
+        lines.forEach(l => { if (!this.items.includes(l)) this.items.push(l); });
+        this.save(); this.render(); importArea.style.display = 'none'; importText.value = '';
+      });
+    }
+
+    if (historyEl && historyEl.id.includes('rc')) {
+      // roll call reset button
+      document.getElementById('rc-reset-btn')?.addEventListener('click', () => {
+        const keep = this.history[this.history.length - 1] || '';
+        this.history = keep ? [keep] : [];
+        this.save(); this.renderHistory();
+      });
+    }
+
+    this.render();
+  }
+
+  add() {
+    const v = this.inputEl.value.trim();
+    if (v && !this.items.includes(v)) {
+      this.items.push(v);
+      this.inputEl.value = '';
+      this.save(); this.render();
+      this.inputEl.focus();
+    }
+  }
+
+  remove(item) {
+    this.items = this.items.filter(i => i !== item);
+    this.history = this.history.filter(h => h !== item);
+    this.save(); this.render();
+  }
+
+  pick() {
+    if (this.items.length === 0) return;
+    let available = this.items;
+    if (!this.repeatCheck.checked && this.history.length > 0) {
+      const used = [...new Set(this.history)];
+      const remaining = this.items.filter(i => !used.includes(i));
+      if (remaining.length > 0) available = remaining;
+      else {
+        this.history = [];
+        this.save();
+      }
+    }
+    const idx = Math.floor(Math.random() * available.length);
+    this.lastPick = available[idx];
+    this.history.push(this.lastPick);
+    this.save();
+    this.animateResult(this.lastPick);
+    this.renderHistory();
+  }
+
+  animateResult(val) {
+    this.resultEl.textContent = val;
+    this.resultEl.classList.add('animating');
+    let count = 0;
+    const interval = setInterval(() => {
+      const rand = this.items[Math.floor(Math.random() * this.items.length)];
+      this.resultEl.textContent = rand;
+      count++;
+      if (count > 8) {
+        clearInterval(interval);
+        this.resultEl.textContent = val;
+        this.resultEl.classList.remove('animating');
+      }
+    }, 80);
+  }
+
+  updateResult(val, history) {
+    this.resultEl.textContent = val;
+    if (history !== undefined) this.historyEl.textContent = history;
+  }
+
+  render() {
+    this.listEl.innerHTML = '';
+    if (this.items.length === 0) {
+      this.listEl.innerHTML = '<li class="empty-msg">尚未新增任何項目</li>';
+      this.actionBtn.disabled = true;
+      return;
+    }
+    this.actionBtn.disabled = false;
+    this.items.forEach(item => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${item}</span><button class="del-btn" data-item="${item}">✕</button>`;
+      li.querySelector('.del-btn').addEventListener('click', () => this.remove(item));
+      this.listEl.appendChild(li);
+    });
+    this.renderHistory();
+  }
+
+  renderHistory() {
+    if (!this.historyEl) return;
+    if (this.history.length === 0) { this.historyEl.textContent = ''; return; }
+    const recent = this.history.slice(-10).reverse();
+    this.historyEl.textContent = recent.join(' → ');
+  }
+
+  save() {
+    localStorage.setItem(this.key, JSON.stringify(this.items));
+    localStorage.setItem(this.key + '_history', JSON.stringify(this.history));
+  }
+}
+
+// ─── Init Draw ───
+new ItemList(
+  'draw_items',
+  document.getElementById('draw-list'),
+  document.getElementById('draw-input'),
+  document.getElementById('draw-add-btn'),
+  document.getElementById('draw-clear-btn'),
+  document.getElementById('draw-result'),
+  document.getElementById('draw-history'),
+  document.getElementById('draw-btn'),
+  document.getElementById('draw-repeat'),
+  document.getElementById('draw-import-toggle'),
+  document.getElementById('draw-import-area'),
+  document.getElementById('draw-import-cancel'),
+  document.getElementById('draw-import-text'),
+  document.getElementById('draw-import-btn')
+);
+
+// ─── Init Roll Call ───
+new ItemList(
+  'rc_items',
+  document.getElementById('rc-list'),
+  document.getElementById('rc-input'),
+  document.getElementById('rc-add-btn'),
+  document.getElementById('rc-clear-btn'),
+  document.getElementById('rc-result'),
+  document.getElementById('rc-history'),
+  document.getElementById('rc-btn'),
+  document.getElementById('rc-repeat'),
+  document.getElementById('rc-import-toggle'),
+  document.getElementById('rc-import-area'),
+  document.getElementById('rc-import-cancel'),
+  document.getElementById('rc-import-text'),
+  document.getElementById('rc-import-btn')
+);
+
+// ─── Counter ───
+(function() {
+  const valEl = document.getElementById('counter-value');
+  const stepEl = document.getElementById('counter-step');
+  let count = parseInt(localStorage.getItem('counter_value') || '0', 10);
+  valEl.textContent = count;
+
+  document.getElementById('counter-inc').addEventListener('click', () => {
+    count += parseInt(stepEl.value, 10) || 1;
+    valEl.textContent = count;
+  });
+  document.getElementById('counter-dec').addEventListener('click', () => {
+    count -= parseInt(stepEl.value, 10) || 1;
+    valEl.textContent = count;
+  });
+  document.getElementById('counter-reset').addEventListener('click', () => {
+    count = 0;
+    valEl.textContent = count;
+  });
+  document.getElementById('counter-set').addEventListener('click', () => {
+    const v = prompt('請輸入數字：', count);
+    if (v !== null && !isNaN(v)) { count = parseInt(v, 10); valEl.textContent = count; }
+  });
+  document.getElementById('counter-save').addEventListener('click', () => {
+    localStorage.setItem('counter_value', count);
+    alert('已儲存：' + count);
+  });
+  document.getElementById('counter-load').addEventListener('click', () => {
+    const saved = localStorage.getItem('counter_value');
+    if (saved !== null) { count = parseInt(saved, 10); valEl.textContent = count; alert('已讀取：' + count); }
+    else alert('沒有已儲存的數字');
+  });
+})();
+</script>
+</body>
+</html>
